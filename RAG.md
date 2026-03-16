@@ -39,7 +39,14 @@ splitter = RecursiveCharacterTextSplitter(
 
 
 ### 1.2、索引
+1. 通过Embedded将片段文本转换为向量
+2. 将片段文本和向量文本存入向量数据库中
+
 ### 1.3、召回
+1. 向量相识度（余弦相识度、欧式距离、点积）
+
 ### 1.4、重排
+1、cross-encoder
+
 ### 1.5、生成
 
