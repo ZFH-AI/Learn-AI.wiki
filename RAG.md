@@ -4,12 +4,20 @@
 1. 准备部分(提问前）
     1.1 分片 + 1.2 索引
 2. 回答部分(提问后)
-     1.3  召回 + 1.4 重排 + 1.5 生成
+    1.3 召回 + 1.4 重排 + 1.5 生成
 
 ### 1.1、分片
 不同的文本切分策略
 1. 固定大小块
    按照预设的字符数或Token数直接切分，比如每500个Token一块，完全不管句子或段落边界在哪
+` from langchain.text_splitter import RecursiveCharacterTextSplitter  
+
+splitter = RecursiveCharacterTextSplitter(  
+    chunk_size=500,  
+    chunk_overlap=50  
+)  
+
+ chunks = splitter.split_text(long_text)`
    【优点】
         1、速度快、行为可预测，对大规模、结构混乱的数据集很实用
    【缺点】
