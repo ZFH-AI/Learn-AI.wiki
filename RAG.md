@@ -82,3 +82,125 @@ splitter = RecursiveCharacterTextSplitter(
 
 ### 1.5、生成
 
+## 实例
+```Python
+"""
+第一步：读取文件，并将文本按行切分
+"""
+def split_into_chunks(doc_file:str)->list[str]:
+    with open(doc_file,"r", encoding="utf-8") as file:
+        content = file.read()
+    return  [chunk for chunk in content.split("\n")]
+
+
+chunks = split_into_chunks("逍遥游.txt")
+for i , chunk in enumerate(chunks):
+    print(f"{i}. {chunk}")
+
+
+"""
+第二步:向量化切分文件
+"""
+from sentence_transformers import SentenceTransformer
+
+embedding_model = SentenceTransformer(r"D:\PythonProject\text2vec-base-chinese")
+def embed_chunk(chunk: str) -> list[float]:
+    embedding = embedding_model.encode(chunk, normalize_embeddings=True)
+    return embedding.tolist()
+
+
+embeddings = embed_chunk(chunks)
+# print(len(embeddings))
+# print(embeddings)
+
+
+"""
+第三步：索引，将向量化存储到向量数据中
+"""
+import chromadb
+
+chromdb_client = chromadb.EphemeralClient()
+
+chromadb_collection = chromdb_client.get_or_create_collection(name = "rag_collection")
+
+def save_embedding(chunks:list[str], embeddings:list[float]) -> None:
+    ids = [str(i) for i in range(len(chunks))]
+    chromadb_collection.add(
+        documents=chunks,  # 传入字符串列表
+        embeddings=embeddings,  # 传入嵌套列表 [ [768...], [768...] ]
+        ids=ids  # 传入 ID 列表
+    )
+
+
+save_embedding(chunks, embeddings)
+
+"""
+第四步：召回
+"""
+def retrieve(query: str, top_k: int) -> list[str]:
+    query_embedding = embed_chunk(query)
+    results = chromadb_collection.query(
+        query_embeddings=[query_embedding],
+        n_results=top_k
+    )
+    return results['documents'][0]
+
+query = "哆啦A梦使用的3个秘密道具分别是什么？"
+retrieved_chunks = retrieve(query, 5)
+
+for i, chunk in enumerate(retrieved_chunks):
+    print(f"[{i}] {chunk}\n")
+
+"""
+第五步：重排
+"""
+from sentence_transformers import CrossEncoder
+
+def rerank(query: str, retrieved_chunks: list[str], top_k: int) -> list[str]:
+    cross_encoder = CrossEncoder('cross-encoder/mmarco-mMiniLMv2-L12-H384-v1')
+    pairs = [(query, chunk) for chunk in retrieved_chunks]
+    scores = cross_encoder.predict(pairs)
+
+    scored_chunks = list(zip(retrieved_chunks, scores))
+    scored_chunks.sort(key=lambda x: x[1], reverse=True)
+
+    return [chunk for chunk, _ in scored_chunks][:top_k]
+
+reranked_chunks = rerank(query, retrieved_chunks, 3)
+
+for i, chunk in enumerate(reranked_chunks):
+    print(f"[{i}] {chunk}\n")
+
+
+"""
+
+"""
+from dotenv import load_dotenv
+from google import genai
+
+load_dotenv()
+google_client = genai.Client()
+
+def generate(query: str, chunks: List[str]) -> str:
+    prompt = f"""你是一位知识助手，请根据用户的问题和下列片段生成准确的回答。
+
+用户问题: {query}
+
+相关片段:
+{"\n\n".join(chunks)}
+
+请基于上述内容作答，不要编造信息。"""
+
+    print(f"{prompt}\n\n---\n")
+
+    response = google_client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt
+    )
+
+    return response.text
+
+answer = generate(query, reranked_chunks)
+print(answer)
+```
+
