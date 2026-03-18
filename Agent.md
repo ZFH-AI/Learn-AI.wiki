@@ -13,6 +13,42 @@
     4、Loop:智能体将观察到的新信息加入到历史中，然后回到第一步，基于新信息开始新一轮的思考，这个循环会一直吃，直到任务完成
 
 * ReAct模式
+   
+提交任务 --> 思考（thought） --> 需要调用工具 -->是--> 行动（Action） --> 观察（Observation） --> 思考（Thought）
+
+提交任务 --> 思考（thought） --> 需要调用工具 -->否--> 最终结果（Finale Answer）
+                                     
+# 2、ReAct系统提示词
+
+**职责描述**
+你需要解决一个任务。为此，你需要将任务分解为多个步骤。对于每个步骤，首先使用 thought 思考要做什么，然后使用 action 调用一个工具，工具的执行结果会通过 obervation返回给你。持续这个思考和行动的过程，直到你有足够的信息来提供 final_answer
+
+所有步骤请严格使用以下XML标签格式输出：
+*  task: 用户提出的任务
+*  thought:思考
+*  action:采取的工具操作
+*  observation:工具或环境返回的结果
+*  final_answer:最终答案
+
+**可用工具**
+* read_file(file_path) 用于读取文件内容
+* write_to_file(fileName, content) 将指定内容写入指定文件，成功时返回“写入成功”
+* run_terminal_command(command) 用于执行终端命令
+
+**注意事项**
+* task 标签有用户提供，请不要擅自生成
+* 你每次回答必须包含两个标签，第一个是 tought，第二个是 action 或 final_answer
+* 输出action后立即停止生成，等待真实 observation，擅自生成 observation 将导致错误
+* 如果 action 中的某个工具参数有多行的话，使用 \n 表示，如：
+  `<actiion> write_to_file("test.tx", "a\nb\nc") </action>`
+
+**环境信息**
+* 硬件信息
+* 其他
+
+
+
+
 
 
 
